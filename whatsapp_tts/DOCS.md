@@ -21,3 +21,11 @@ data:
   message: "Dein Paket ist in Zustellung."
 ```
 `agent_id` stays empty. Incoming calls are not answered in TTS mode.
+
+## Allowed numbers (Web UI)
+Open the Web UI → **Calls** → **Erlaubte Rufnummern**. Two lists, one number per line with country code:
+- **Outgoing**: only these numbers can be called, also from automations. An empty list blocks all outgoing calls.
+- **Incoming**: answered in addition to the `allowed_callers` option (only with a conversation agent).
+
+The lists are stored in the add-on's `/data` and can only be changed from the Home Assistant Web UI,
+not through the integration API.

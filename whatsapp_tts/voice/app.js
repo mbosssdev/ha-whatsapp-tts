@@ -9,6 +9,7 @@ const { parseVoiceOptions } = require("./options");
 const { CallController, withCalls } = require("./calls");
 const { createVoiceApi, createVoiceIngress } = require("./routes");
 const { RecordingStore } = require("./recordings");
+const { Allowlist } = require("./allowlist");
 const { startAddon } = baseRequire("./runtime");
 const { WhatsappClient, WhatsappDisconnectedError } = baseRequire("./whatsapp");
 
@@ -44,7 +45,7 @@ async function startVoiceApp({
   const options = parseVoiceOptions(rawOptions || JSON.parse(await readFile(optionsPath,"utf8")), { simulation });
   const recordings = recordingStore || new RecordingStore({ ...options.recording, enabled:options.live && options.recording.enabled, logger });
   void recordings.start();
-  const controller = new CallController(options, { logger, recordings, ...controllerOptions });
+  const controller = new CallController(options, { logger, recordings, allowlist:new Allowlist(path.join(dataRoot || "/data", "call-allowlist.json")), ...controllerOptions });
   const runtimeLogger = new Proxy(logger, { get(target, key) {
     if (key === "info") return (message, ...facts) => target.info?.(!options.live && message === "WhatsApp add-on discovery registered."
       ? "Offline simulation discovery is disabled." : message, ...facts);

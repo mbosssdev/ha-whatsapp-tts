@@ -763,7 +763,7 @@ class TtsBridge(Bridge):
             call.voice_started = True
             self.log("tts_ready", audio_seconds=round(len(pcm) / 32000, 2))
             await asyncio.sleep(0.7)  # give the callee time to lift the phone to the ear
-            repeat = int(self.options.get("tts_repeat", 2))
+            repeat = int(self.options.get("tts_repeat", 1))
             audio = pcm + (bytes(32000) + pcm) * (repeat - 1)
             await self.play(call, audio)
             call.voice_finalized = True

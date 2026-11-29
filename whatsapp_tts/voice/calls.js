@@ -42,13 +42,16 @@ class CallController {
   constructor(options, {
     workerFactory = () => new JsonProcess("/usr/local/bin/whatsapp-call-worker", ["--allow-network"], { env: childEnvironment() }),
     bridgeFactory = () => new JsonProcess("python3", ["-u", path.join(__dirname, "bridge/bridge.py"), "--allow-network"], { env: childEnvironment(process.env, true) }),
-    logger = {}, recordings = null, setTimeoutFn = setTimeout, clearTimeoutFn = clearTimeout, now = Date.now,
+    logger = {}, recordings = null, allowlist = null, setTimeoutFn = setTimeout, clearTimeoutFn = clearTimeout, now = Date.now,
   } = {}) {
     this.options = options;
     this.workerFactory = workerFactory;
     this.bridgeFactory = bridgeFactory;
     this.logger = logger;
     this.recordings = recordings;
+    // null keeps the original behavior (tests); the add-on passes a persistent Allowlist.
+    this.allowlist = allowlist;
+    this.lidCacheVersion = -1;
     this.setTimeout = setTimeoutFn;
     this.clearTimeout = clearTimeoutFn;
     this.now = now;
@@ -200,10 +203,37 @@ class CallController {
     return this.baileys.jidEncode(this.baileys.jidDecode(normalized).user, "lid", device);
   }
 
+  /** Incoming callers: add-on option allowed_callers plus the Web UI incoming list. */
+  callerList() {
+    return [...new Set([...this.options.callers, ...(this.allowlist?.incoming || [])])];
+  }
+
+  /** Refuse outgoing calls to anyone not on the Web UI outgoing list. */
+  async assertOutgoingAllowed(target) {
+    if (!this.allowlist) return;
+    const denied = () => Object.assign(new Error("recipient_not_allowed"), { status:403, code:"recipient_not_allowed" });
+    const listed = this.allowlist.outgoing;
+    if (!listed.length) throw denied();
+    if (listed.some(jid => sameUser(jid, target))) return;
+    if (!target.endsWith("@lid") || !this.connected || !this.socket) throw denied();
+    const phones = listed.filter(jid => jid.endsWith("@s.whatsapp.net"));
+    if (!phones.length) throw denied();
+    let timer;
+    try {
+      const expired = new Promise(resolve => { timer = this.setTimeout(() => resolve([]), 10000); timer.unref?.(); });
+      const results = await Promise.race([this.socket.onWhatsApp(...phones), expired]);
+      const lids = (results || []).filter(item => item.exists && typeof item.lid === "string").map(item => item.lid);
+      if (lids.some(lid => sameUser(lid, target))) return;
+    } catch { /* Lookup failure denies the call. */ }
+    finally { this.clearTimeout(timer); }
+    throw denied();
+  }
+
   async allowedByPhone(info) {
-    const phones = this.options.callers.filter(jid => jid.endsWith("@s.whatsapp.net"));
+    const phones = this.callerList().filter(jid => jid.endsWith("@s.whatsapp.net"));
     if (!phones.length || !this.connected || !this.socket) return false;
-    if (!this.callerLids || this.now() >= this.callerLidsExpiresAt) {
+    if (!this.callerLids || this.now() >= this.callerLidsExpiresAt || this.lidCacheVersion !== this.allowlist?.version) {
+      this.lidCacheVersion = this.allowlist?.version;
       this.callerLidsExpiresAt = this.now() + 60000;
       const socket = this.socket;
       // Resolve only configured numbers. A short cache bounds repeated lookups
@@ -246,6 +276,7 @@ class CallController {
   async dial(target, { message } = {}) {
     userJid(target);
     if (message !== undefined && (typeof message !== "string" || !message.trim() || message.length > 300)) throw new TypeError("Invalid opening message.");
+    if (this.options.live && callingEnabled(this.options)) await this.assertOutgoingAllowed(target);
     const id = "00" + crypto.randomBytes(15).toString("hex");
     const call = this.reserve(id, target, null, "outgoing");
     call.greetingText = message;
@@ -295,7 +326,7 @@ class CallController {
     if (!info) return;
     if (info.action === "offer") {
       if (!this.options.live || !this.options.bridge.agent_id || this.active || info.child.attrs.type === "group" || info.child.attrs["group-jid"] || info.child.content?.some?.(child => child.tag === "video")) return;
-      if (!this.options.callers.some(jid => sameUser(jid, info.from) || sameUser(jid, info.creator))) {
+      if (!this.callerList().some(jid => sameUser(jid, info.from) || sameUser(jid, info.creator))) {
         if (this.pendingOffers.size >= 8 || this.pendingOffers.has(info.id)) return;
         const pending = { ...info, generation:this.generation };
         this.pendingOffers.set(info.id, pending);

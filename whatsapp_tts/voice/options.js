@@ -89,7 +89,7 @@ function parseVoiceOptions(raw, { simulation = false } = {}) {
   if (typeof ttsEngine !== "string" || (ttsEngine && !/^tts\.[a-z0-9_]+$/.test(ttsEngine))) throw new TypeError("TTS engine must be a tts.* entity ID.");
   const ttsLanguage = voiceSettings.tts_language ?? "";
   if (typeof ttsLanguage !== "string" || ttsLanguage.length > 20 || (ttsLanguage && !/^[A-Za-z]{2,3}([_-][A-Za-z0-9]{2,8})*$/.test(ttsLanguage))) throw new TypeError("Invalid TTS language.");
-  const ttsRepeat = voiceSettings.tts_repeat ?? 2;
+  const ttsRepeat = voiceSettings.tts_repeat ?? 1;
   if (!Number.isInteger(ttsRepeat) || ttsRepeat < 1 || ttsRepeat > 5) throw new TypeError("tts_repeat must be between 1 and 5.");
   const greeting = voiceSettings.greeting_text;
   if (typeof greeting !== "string" || greeting.length > 300) throw new TypeError("Invalid voice text setting.");

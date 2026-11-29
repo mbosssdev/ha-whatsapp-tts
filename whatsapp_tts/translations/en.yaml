@@ -64,7 +64,7 @@ configuration:
           de_DE. Leave empty for the engine default.
       tts_repeat:
         name: Repeat message
-        description: How often the message is spoken in one call (1-5). Defaults to 2.
+        description: How often the message is spoken in one call (1-5). Defaults to 1.
       voice:
         name: Assistant voice
         description: Choose the OpenAI voice used when the assistant speaks. Changes
