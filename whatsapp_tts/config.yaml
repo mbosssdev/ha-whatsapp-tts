@@ -1,8 +1,8 @@
-name: WhatsApp (TTS Calls)
+name: WhatsApp (TTS Calls + Untis)
 version: 3.5.0-tts3
 slug: whatsapp_tts
-description: WhatsApp messaging and voice calls that speak any Home Assistant TTS engine (no OpenAI needed)
-url: https://github.com/moryoav/ha-addons/tree/main/whatsapp_addon
+description: WhatsApp messages and calls that speak any Home Assistant TTS engine, plus WebUntis reminders and homework calls (Untis Benachrichtigungen)
+url: https://github.com/mbosssdev/ha-whatsapp-tts
 homeassistant_api: true
 hassio_api: true
 ingress: true
@@ -11,13 +11,14 @@ panel_icon: mdi:whatsapp
 panel_title: WhatsApp
 discovery:
   - whatsapp
+  - untis_notify
 arch:
   - aarch64
   - amd64
 init: false
 map:
   - type: homeassistant_config
-    read_only: true
+    read_only: false
     path: /config
   - type: media
     read_only: false
@@ -25,6 +26,7 @@ options:
   clients:
     - default
   log_level: info
+  untis_integration: true
   inbox_clients: []
   voice_calls:
     calling_account: ''
@@ -47,6 +49,7 @@ schema:
   clients:
     - str
   log_level: list(info|debug)
+  untis_integration: bool?
   inbox_clients:
     - str
   voice_calls:

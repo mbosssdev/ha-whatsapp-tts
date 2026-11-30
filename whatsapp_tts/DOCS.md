@@ -1,4 +1,4 @@
-# WhatsApp (TTS Calls)
+# WhatsApp (TTS Calls + Untis)
 
 Fork overlay of [moryoav/ha-addons](https://github.com/moryoav/ha-addons) (MIT) 3.5.0.
 Adds outgoing WhatsApp calls that speak the opening message with **any Home Assistant
@@ -56,3 +56,17 @@ Open the Web UI → **Calls** → **Erlaubte Rufnummern**. Two lists, one number
 
 The lists are stored in the add-on's `/data` and can only be changed from the Home Assistant Web UI,
 not through the integration API.
+
+## Untis Benachrichtigungen (bundled integration)
+This add-on also installs the Home Assistant integration **Untis Benachrichtigungen**
+(`/config/custom_components/untis_notify`): WebUntis reminders before/during/after lessons, timetable-change
+alerts, and any number of scheduled WhatsApp calls or messages that read homework, exams and the timetable –
+for example 10 minutes after school ends, on the way home.
+
+1. Start the add-on. It copies the integration and shows a notification: **restart Home Assistant once**.
+2. Settings → Devices & services → **Discovered** → *Untis Benachrichtigungen* → *Add*.
+3. Add the numbers to call under **Calls → Allowed numbers → Outgoing**.
+
+The integration talks to this add-on directly (calls up to 1000 characters, retries when nobody answers).
+Turn the option `untis_integration` off to stop installing/updating it. Full guide (German):
+<https://github.com/mbosssdev/ha-whatsapp-tts/blob/main/UNTIS.md>

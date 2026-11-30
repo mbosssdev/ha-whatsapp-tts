@@ -9,6 +9,11 @@ configuration:
     name: Log level
     description: Choose info for everyday use or debug for extra troubleshooting details.
       Debug logs omit message contents and private account identifiers.
+  untis_integration:
+    name: Untis Benachrichtigungen
+    description: Install and update the bundled Home Assistant integration for WebUntis
+      reminders and homework calls (custom_components/untis_notify). Restart Home Assistant
+      once after the first install, then add it under Settings → Devices & services.
   inbox_clients:
     name: Persistent inbox accounts
     description: Account IDs whose incoming messages should wait for Home Assistant
