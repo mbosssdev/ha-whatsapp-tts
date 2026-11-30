@@ -275,10 +275,11 @@ class CallController {
 
   async dial(target, { message } = {}) {
     userJid(target);
-    if (message !== undefined && (typeof message !== "string" || !message.trim() || message.length > 300)) throw new TypeError("Invalid opening message.");
+    if (message !== undefined && (typeof message !== "string" || !message.trim() || message.length > 1000)) throw new TypeError("Invalid opening message.");
     if (this.options.live && callingEnabled(this.options)) await this.assertOutgoingAllowed(target);
     const id = "00" + crypto.randomBytes(15).toString("hex");
     const call = this.reserve(id, target, null, "outgoing");
+    call.target = target;
     call.greetingText = message;
     try {
       await this.workers(call);
@@ -354,7 +355,7 @@ class CallController {
         // Validate relay/key material and bring media up before sending the final accept.
         await this.startMedia(call, node, await this.resolvePeer(call.creator, call, true));
         await this.send(call, prepared.accept);
-        call.answered = true;
+        call.answered = true; call.answeredAt = call.answeredAt || Date.now();
         await this.releasePreAnswerAudio(call);
       } catch (error) {
         if (this.active === call) await this.end(true, "setup_failed");
@@ -386,7 +387,7 @@ class CallController {
       }
       await this.end(false, "peer_ended");
     } else if (info.action === "accept" && call.direction === "outgoing" && !call.answered) {
-      call.answered = true;
+      call.answered = true; call.answeredAt = call.answeredAt || Date.now();
       call.answerer = info.from;
       if (call.nativeStarted) await call.worker.request("answer", { call_id:call.id, answering_lid:call.answerer, audio_codec:call.answerCodec });
       await this.releasePreAnswerAudio(call);
@@ -472,6 +473,7 @@ class CallController {
       call.bridge.close();
     }
     this.lastError = ["setup_failed", "worker_failed", "voice_failed"].includes(reason) ? reason : null;
+    void fireCallEnded(call, reason);
   }
 
   /**
@@ -489,6 +491,23 @@ class CallController {
   }
 
   async close() { await this.end(true, "shutdown"); this.detach(); }
+}
+
+/**
+ * Tell Home Assistant how a call ended (event `whatsapp_tts_call_ended`), so automations can
+ * retry unanswered calls. Best effort: failures are ignored.
+ */
+async function fireCallEnded(call, reason) {
+  const token = process.env.SUPERVISOR_TOKEN;
+  if (!token || typeof fetch !== "function") return;
+  const now = Date.now();
+  const data = { call_id:call.id, direction:call.direction, to:call.direction === "outgoing" ? (call.target || null) : null,
+    answered:!!call.answered, reason, duration_seconds:call.answeredAt ? Math.round((now - call.answeredAt) / 1000) : 0 };
+  try {
+    await fetch("http://supervisor/core/api/events/whatsapp_tts_call_ended", { method:"POST",
+      headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" }, body:JSON.stringify(data),
+      signal:AbortSignal.timeout(5000) });
+  } catch { /* Home Assistant unreachable - nothing to do. */ }
 }
 
 function callingEnabled(options) {

@@ -20,6 +20,33 @@ data:
   to: "<lid of the callee>"
   message: "Dein Paket ist in Zustellung."
 ```
+The add-on speaks up to 1000 characters. The `whatsapp.make_call` action of the WhatsApp integration still
+limits `message` to 300 characters; longer texts need a caller that talks to the add-on directly
+(e.g. [Untis Benachrichtigungen](https://github.com/mbosssdev/ha-untis-notify)).
+
+## Call ended event
+When a call ends the add-on fires the Home Assistant event `whatsapp_tts_call_ended`:
+
+| Field | Meaning |
+|---|---|
+| `call_id` | Call ID |
+| `direction` | `outgoing` or `incoming` |
+| `to` | Target as passed to `make_call` (outgoing only) |
+| `answered` | `true` if the callee picked up |
+| `reason` | Why the call ended, e.g. `tts_finished`, `time_limit`, `remote_hangup` |
+| `duration_seconds` | Seconds since the call was answered |
+
+Example – call again in 5 minutes when nobody answered:
+```yaml
+triggers:
+  - trigger: event
+    event_type: whatsapp_tts_call_ended
+    event_data: {direction: outgoing, answered: false}
+actions:
+  - delay: "00:05:00"
+  - action: whatsapp.make_call
+    data: {clientId: default, to: "{{ trigger.event.data.to }}", message: "Bitte zurückrufen."}
+```
 `agent_id` stays empty. Incoming calls are not answered in TTS mode.
 
 ## Allowed numbers (Web UI)

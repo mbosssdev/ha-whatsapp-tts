@@ -66,7 +66,7 @@ function voiceRoutes(controller, { allowlistWritable = false } = {}) {
   }
   router.post("/call", (req, res, next) => {
     if (!req.body || Array.isArray(req.body) || Object.keys(req.body).some(key => !["to", "clientId", "message"].includes(key)) || typeof req.body.to !== "string" ||
-      (req.body.message !== undefined && (typeof req.body.message !== "string" || !req.body.message.trim() || req.body.message.length > 300))) {
+      (req.body.message !== undefined && (typeof req.body.message !== "string" || !req.body.message.trim() || req.body.message.length > 1000))) {
       res.status(400).json({ error:{ code:"invalid_request", message:"Provide one WhatsApp user JID in to." } });
       return;
     }
