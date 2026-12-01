@@ -1,5 +1,5 @@
 name: WhatsApp (TTS Calls)
-version: 3.5.0-tts3
+version: 3.5.1-tts1
 slug: whatsapp_tts
 description: WhatsApp messaging and voice calls that speak any Home Assistant TTS engine (no OpenAI needed)
 url: https://github.com/moryoav/ha-addons/tree/main/whatsapp_addon
